@@ -1,7 +1,8 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
-from app.api import auth, health, projects, tasks, users
+from app.api import account, audit_logs, auth, health, members, projects, tasks, users
 from app.core.config import get_settings
+from app.core.rate_limit import rate_limit_auth
 
 
 def create_app() -> FastAPI:
@@ -13,8 +14,12 @@ def create_app() -> FastAPI:
         redoc_url="/redoc",
     )
     app.include_router(health.router)
-    app.include_router(auth.router)
+    # Rate limiting is attached here so the auth routes themselves stay unchanged.
+    app.include_router(auth.router, dependencies=[Depends(rate_limit_auth)])
     app.include_router(users.router)
+    app.include_router(account.router, dependencies=[Depends(rate_limit_auth)])
+    app.include_router(members.router)
+    app.include_router(audit_logs.router)
     app.include_router(projects.router)
     app.include_router(tasks.project_tasks_router)
     app.include_router(tasks.router)
