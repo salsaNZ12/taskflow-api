@@ -6,8 +6,12 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+
+from app.db.session import get_session
+from app.main import app
 
 ROOT = Path(__file__).resolve().parent.parent
 TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL")
@@ -62,3 +66,13 @@ async def db_session(migrated_database: str) -> AsyncIterator[AsyncSession]:
             await session.close()
             await outer.rollback()
     await engine.dispose()
+
+
+@pytest.fixture
+async def client(db_session: AsyncSession) -> AsyncIterator[AsyncClient]:
+    """An HTTP client against the app, wired to the per-test rolled-back session."""
+    app.dependency_overrides[get_session] = lambda: db_session
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as c:
+        yield c
+    app.dependency_overrides.clear()

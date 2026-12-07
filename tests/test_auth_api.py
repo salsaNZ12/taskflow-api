@@ -1,28 +1,15 @@
-from collections.abc import AsyncIterator
 from typing import Any
 
-import pytest
-from httpx import ASGITransport, AsyncClient
+from httpx import AsyncClient
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.session import get_session
-from app.main import app
 from app.models import Organization, RefreshToken, User
 from tests.conftest import requires_db
 
 pytestmark = requires_db
 
 PASSWORD = "correct-horse-battery"
-
-
-@pytest.fixture
-async def client(db_session: AsyncSession) -> AsyncIterator[AsyncClient]:
-    app.dependency_overrides[get_session] = lambda: db_session
-    transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as c:
-        yield c
-    app.dependency_overrides.clear()
 
 
 def registration(**overrides: Any) -> dict[str, Any]:

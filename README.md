@@ -4,7 +4,7 @@
 
 A task management backend built to production standards: containerized, tested, scanned in CI, and deployed to AWS with Terraform.
 
-> Status: Phase 1 in progress (data model and authentication done). See the roadmap below.
+> Status: Phase 1 complete (schema, auth, RBAC, Project/Task API, integration tests). Next: Phase 2 (security hardening, image push). See the roadmap below.
 
 ## Problem
 Teams need a small, reliable API to manage projects and tasks with role-based access. This project exists to demonstrate engineering practice end to end: design decisions (ADRs), automated quality gates, security scanning, infrastructure as code and observability.
@@ -52,6 +52,24 @@ Create the test database once: `docker compose exec db createdb -U taskflow task
 
 In Swagger (`/docs`) use the **Authorize** button to log in. Design notes: [ADR-0004](docs/adr/0004-authentication.md).
 
+## API
+All routes except `/health`, `/auth/register`, `/auth/login` and `/auth/refresh` need a Bearer token.
+
+| Method | Path | Roles | Purpose |
+|---|---|---|---|
+| GET | `/projects` | any | List projects (`include_archived`, `limit`, `cursor`) |
+| POST | `/projects` | admin | Create a project |
+| GET | `/projects/{id}` | any | Read a project |
+| PATCH | `/projects/{id}` | admin | Rename, edit, archive / unarchive |
+| GET | `/projects/{id}/tasks` | any | List tasks (`status`, `priority`, `assignee_id`, `limit`, `cursor`) |
+| POST | `/projects/{id}/tasks` | admin, member | Create a task |
+| GET | `/tasks/{id}` | any | Read a task |
+| PATCH | `/tasks/{id}` | admin, member | Update a task; send the `version` you read (409 if stale) |
+| DELETE | `/tasks/{id}` | admin, member | Soft-delete a task |
+
+Other tenants' data answers 404. Archived projects are read-only (409). Every change writes an
+audit log entry in the same transaction. Design notes: [ADR-0005](docs/adr/0005-authorization-and-api-conventions.md).
+
 ## Migrations
 ```bash
 alembic upgrade head                          # apply
@@ -61,7 +79,7 @@ alembic downgrade -1                          # roll back one step
 
 ## Roadmap
 - [x] Phase 0: repo, tooling, CI skeleton, ADRs
-- [ ] Phase 1: schema + migrations (done), JWT auth (done), RBAC, Task/Project CRUD, integration tests
+- [x] Phase 1: schema + migrations, JWT auth, RBAC, Task/Project CRUD, audit log, integration tests on real PostgreSQL
 - [ ] Phase 2: security scans hardened, image push to ECR
 - [ ] Phase 3: Terraform for ECS Fargate + RDS (staging, production), OIDC deploy
 - [ ] Phase 4: structured logging, metrics, tracing, k6 load test
