@@ -10,6 +10,10 @@ RUN pip install --prefix=/install .
 FROM python:3.12-slim AS runtime
 
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+# Pull in OS security patches that the base image has not picked up yet.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 RUN useradd --create-home --uid 10001 appuser
 WORKDIR /srv
 COPY --from=builder /install /usr/local
