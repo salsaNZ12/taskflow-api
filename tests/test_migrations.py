@@ -10,7 +10,15 @@ from tests.conftest import alembic_config, requires_db
 
 pytestmark = requires_db
 
-EXPECTED_TABLES = {"organizations", "users", "projects", "tasks", "audit_logs", "alembic_version"}
+EXPECTED_TABLES = {
+    "organizations",
+    "users",
+    "projects",
+    "tasks",
+    "audit_logs",
+    "refresh_tokens",
+    "alembic_version",
+}
 
 
 async def _table_names(url: str) -> set[str]:

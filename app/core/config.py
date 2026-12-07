@@ -1,6 +1,10 @@
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+LOCAL_ENVIRONMENTS = {"local", "test"}
+INSECURE_DEFAULT_SECRET = "local-development-secret-do-not-use-in-production"  # noqa: S105
 
 
 class Settings(BaseSettings):
@@ -14,9 +18,20 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+asyncpg://taskflow:taskflow@db:5432/taskflow"
 
-    jwt_secret: str = "change-me"  # noqa: S105 - overridden via env / secrets manager
+    jwt_secret: str = INSECURE_DEFAULT_SECRET
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 15
+    refresh_token_days: int = 7
+
+    @model_validator(mode="after")
+    def _require_strong_secret_outside_local(self) -> "Settings":
+        """Refuse to start in staging/production with a weak or default signing secret."""
+        if self.environment not in LOCAL_ENVIRONMENTS and (
+            self.jwt_secret == INSECURE_DEFAULT_SECRET or len(self.jwt_secret) < 32
+        ):
+            msg = "JWT_SECRET must be a random string of at least 32 characters outside local"
+            raise ValueError(msg)
+        return self
 
 
 @lru_cache

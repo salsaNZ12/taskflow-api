@@ -4,7 +4,7 @@
 
 A task management backend built to production standards: containerized, tested, scanned in CI, and deployed to AWS with Terraform.
 
-> Status: Phase 1 in progress (data model done). See the roadmap below.
+> Status: Phase 1 in progress (data model and authentication done). See the roadmap below.
 
 ## Problem
 Teams need a small, reliable API to manage projects and tasks with role-based access. This project exists to demonstrate engineering practice end to end: design decisions (ADRs), automated quality gates, security scanning, infrastructure as code and observability.
@@ -41,6 +41,17 @@ pytest
 ```
 Create the test database once: `docker compose exec db createdb -U taskflow taskflow_test`.
 
+## Authentication
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/auth/register` | Create an organization and its first admin user |
+| POST | `/auth/login` | OAuth2 password flow (email in `username`), returns access + refresh token |
+| POST | `/auth/refresh` | Rotate the refresh token (the old one stops working) |
+| POST | `/auth/logout` | Revoke a refresh token |
+| GET | `/users/me` | The authenticated user (requires `Authorization: Bearer <access_token>`) |
+
+In Swagger (`/docs`) use the **Authorize** button to log in. Design notes: [ADR-0004](docs/adr/0004-authentication.md).
+
 ## Migrations
 ```bash
 alembic upgrade head                          # apply
@@ -50,7 +61,7 @@ alembic downgrade -1                          # roll back one step
 
 ## Roadmap
 - [x] Phase 0: repo, tooling, CI skeleton, ADRs
-- [ ] Phase 1: schema + migrations (done), JWT auth, RBAC, Task/Project CRUD, integration tests
+- [ ] Phase 1: schema + migrations (done), JWT auth (done), RBAC, Task/Project CRUD, integration tests
 - [ ] Phase 2: security scans hardened, image push to ECR
 - [ ] Phase 3: Terraform for ECS Fargate + RDS (staging, production), OIDC deploy
 - [ ] Phase 4: structured logging, metrics, tracing, k6 load test
