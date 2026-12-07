@@ -19,6 +19,7 @@ WORKDIR /srv
 COPY --from=builder /install /usr/local
 COPY app ./app
 COPY alembic.ini ./
+COPY migrations ./migrations
 USER appuser
 
 EXPOSE 8000
