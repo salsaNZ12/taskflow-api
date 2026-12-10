@@ -11,7 +11,7 @@ Non-obvious decisions are written down as [ADRs](docs/adr/) with the alternative
 considered. The service has been deployed to AWS (ECS Fargate, RDS) with Terraform, verified,
 and torn down again.
 
-> Status: phases 0 to 3 and 5 are complete. Observability and load testing (phase 4) are next
+> Status: phases 0 to 5 are complete. What is still missing is listed
 > (see [Known limitations](#known-limitations-and-next-steps)).
 
 ## What it demonstrates
@@ -26,6 +26,7 @@ and torn down again.
 | Abuse protection | Rate limiting on `/auth/*` and password change | [ADR-0006](docs/adr/0006-rate-limiting.md) |
 | API design | Keyset (cursor) pagination, soft delete, archived projects are read-only | [ADR-0005](docs/adr/0005-authorization-and-api-conventions.md) |
 | Data integrity | Foreign keys, unique and check constraints enforced by the database itself; Alembic migrations, with tests that fail CI if a model changes without a migration | [ADR-0003](docs/adr/0003-data-model.md) |
+| Observability | JSON logs with a correlation id, Prometheus metrics, a k6 load test and written objectives (measured on a laptop, not on AWS) | [ADR-0009](docs/adr/0009-structured-logging.md), [ADR-0010](docs/adr/0010-metrics.md), [SLO](docs/slo.md) |
 | Delivery | Multi-stage non-root Docker image; CI runs lint, strict type checking, tests against a real PostgreSQL, `pip-audit`, a Trivy image scan and CodeQL; Dependabot; `main` is protected and requires the checks to pass | [ADR-0001](docs/adr/0001-core-stack.md) |
 | Infrastructure as code | The whole AWS environment is Terraform, created and destroyed with one command each | [ADR-0002](docs/adr/0002-aws-ecs-fargate.md), [ADR-0008](docs/adr/0008-terraform-infrastructure.md) |
 
@@ -162,7 +163,8 @@ Stated plainly, because they are the first things a reviewer would ask about.
 - **Observability is partial.** Logs are JSON with a correlation id
   ([ADR-0009](docs/adr/0009-structured-logging.md)) and `/metrics` exposes Prometheus metrics
   ([ADR-0010](docs/adr/0010-metrics.md)), but nothing collects them yet (no dashboard or alerts)
-  and there is no tracing. There is also no load test, so there are no latency numbers and no SLO.
+  and there is no tracing. The [latency numbers](docs/slo.md) come from one run on a laptop, not
+  from AWS, and the load test does not search for the capacity limit.
 - **Single environment, manual deploy.** There is one Terraform environment (no staging /
   production split) and the image is built and pushed by hand. Deploying from GitHub Actions with
   OIDC instead of long-lived keys is the intended replacement.
@@ -183,7 +185,7 @@ Stated plainly, because they are the first things a reviewer would ask about.
 - [x] Phase 1: schema + migrations, JWT auth, RBAC, Task/Project CRUD, audit log, integration tests on real PostgreSQL
 - [x] Phase 2: rate limiting, member management and audit log API, CodeQL, Dependabot, branch protection
 - [x] Phase 3: Terraform for ECS Fargate + RDS, deployed, verified and destroyed (single environment, manual deploy)
-- [ ] Phase 4: structured logging, metrics, tracing, k6 load test, SLO
+- [x] Phase 4: structured logging, metrics, k6 load test, [SLO](docs/slo.md) (tracing left out: there is only one service)
 - [x] Phase 5: [architecture diagrams](docs/architecture.md), [runbook](docs/runbook.md), [changelog](CHANGELOG.md)
 
 ## Architecture decisions
