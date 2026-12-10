@@ -23,6 +23,14 @@ aws ecs describe-services --cluster taskflow-cluster --services taskflow-api --r
 
 `/ready` only runs `SELECT 1`. It can succeed while migrations are still missing.
 
+## Follow one request
+
+Every response has an `X-Request-ID` header. Search the logs for it:
+
+```powershell
+aws logs filter-log-events --log-group-name /ecs/taskflow-api --filter-pattern '"PASTE-THE-ID"' --region ap-southeast-2
+```
+
 ## Symptoms
 
 | Symptom | Likely cause | What to do |
