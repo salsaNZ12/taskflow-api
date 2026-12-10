@@ -11,6 +11,8 @@ is `0.1.0`.
 - Prometheus metrics on `/metrics`, disabled outside local unless a token is set (ADR-0010).
 - k6 load test of the task workflow (`loadtest/`).
 - Service level objectives with one measured run (`docs/slo.md`).
+- Web UI foundation in `web/` (React, TypeScript, Vite): sign in, register and sign out
+  (ADR-0011). Projects, tasks and audit log screens are not built yet.
 
 ### Fixed
 - Two simultaneous requests with the same refresh token could both succeed, bypassing reuse
