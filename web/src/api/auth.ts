@@ -1,4 +1,4 @@
-import { getRefreshToken, jsonBody, request, setTokens, type Tokens } from './client'
+import { getRefreshToken, jsonBody, refreshAccessToken, request, setTokens, type Tokens } from './client'
 
 export interface User {
   id: string
@@ -52,11 +52,9 @@ export function restoreSession(): Promise<User | null> {
 }
 
 async function doRestore(): Promise<User | null> {
-  const refreshToken = getRefreshToken()
-  if (!refreshToken) return null
+  if (!getRefreshToken()) return null
+  if (!(await refreshAccessToken())) return null
   try {
-    const tokens = await request<Tokens>('/auth/refresh', jsonBody({ refresh_token: refreshToken }))
-    setTokens(tokens)
     return await currentUser()
   } catch {
     setTokens(null)

@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
+import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import { logout, restoreSession, type User } from './api/auth'
+import { onSessionExpired } from './api/client'
 import { AuthForm } from './components/AuthForm'
+import { Layout } from './components/Layout'
+import { ProjectPage } from './pages/ProjectPage'
+import { ProjectsPage } from './pages/ProjectsPage'
+import { SessionContext } from './session'
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null)
@@ -8,6 +14,7 @@ export default function App() {
 
   useEffect(() => {
     let active = true
+    onSessionExpired(() => setUser(null))
     restoreSession().then((restored) => {
       if (!active) return
       setUser(restored)
@@ -15,6 +22,7 @@ export default function App() {
     })
     return () => {
       active = false
+      onSessionExpired(null)
     }
   }, [])
 
@@ -29,23 +37,31 @@ export default function App() {
   }
 
   return (
-    <main className="center">
-      <section className="card">
-        <h1>Signed in</h1>
-        <p>
-          {user.full_name} ({user.email}), role: <strong>{user.role}</strong>
-        </p>
-        <p>Projects and tasks come in the next steps.</p>
-        <button
-          type="button"
-          onClick={async () => {
-            await logout()
-            setUser(null)
-          }}
+    <SessionContext.Provider value={user}>
+      <Routes>
+        <Route
+          element={
+            <Layout
+              onSignOut={async () => {
+                await logout()
+                setUser(null)
+              }}
+            />
+          }
         >
-          Sign out
-        </button>
-      </section>
-    </main>
+          <Route index element={<Navigate to="/projects" replace />} />
+          <Route path="projects" element={<ProjectsPage />} />
+          <Route path="projects/:projectId" element={<ProjectPage />} />
+          <Route
+            path="*"
+            element={
+              <p>
+                Page not found. <Link to="/projects">Go to projects</Link>
+              </p>
+            }
+          />
+        </Route>
+      </Routes>
+    </SessionContext.Provider>
   )
 }
