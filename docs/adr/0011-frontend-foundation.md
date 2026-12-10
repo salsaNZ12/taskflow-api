@@ -53,7 +53,9 @@ developer, so the frontend must stay small enough to be understood and explained
 - Production serving is not decided. The plan is a static build behind the same origin as the
   API (a reverse proxy), which keeps the no-CORS property. Until then the UI runs in development
   mode only.
-- CI does not build or test `web/` yet.
+- CI builds and tests `web/` in its own workflow (`web.yml`, job `web`): type check, lint,
+  tests, build and `npm audit` of the runtime packages. It is only a required check once it is
+  added to the branch protection rule of `main` in the repository settings.
 - The board loads the first 100 tasks of a project and says so when there are more. There is no
   edit of title, priority or assignee, and no audit log screen yet.
 - The 409 conflict message is told apart from the archived-project 409 by its text. That is

@@ -6,7 +6,7 @@ Small web UI for the TaskFlow API. React, TypeScript (strict), Vite. Decisions:
 **Status:** sign in, register, projects (list, create, archive) and a task board (add, move
 between To do / In progress / Done, delete) work. A conflicting edit is detected and shown instead
 of being overwritten. Not built yet: editing a task, the audit log screen, members. It runs in
-development mode only and is not part of CI or Docker yet.
+development mode only and is not part of Docker yet. CI checks it in `.github/workflows/web.yml`.
 
 ## Run it
 

@@ -13,7 +13,9 @@ is `0.1.0`.
 - Service level objectives with one measured run (`docs/slo.md`).
 - Web UI in `web/` (React, TypeScript, Vite): sign in, register, projects, and a task board
   with add, move and delete. Conflicting edits are shown, not overwritten (ADR-0011). The audit
-  log screen is not built yet and the UI is not part of CI or Docker yet.
+  log screen is not built yet and the UI is not part of Docker yet.
+- CI workflow for the web UI: type check, lint, tests, build and a dependency audit; Dependabot
+  also watches `web/`.
 
 ### Fixed
 - Two simultaneous requests with the same refresh token could both succeed, bypassing reuse
