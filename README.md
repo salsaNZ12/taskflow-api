@@ -73,7 +73,7 @@ The environment is not left running. To recreate it, follow the runbook in
 
 ## Tech stack
 - Python 3.12, FastAPI, SQLAlchemy 2 (async), PostgreSQL 16, Alembic
-- Testing: pytest on a real PostgreSQL (115 tests, 99% coverage; CI enforces at least 80%)
+- Testing: pytest on a real PostgreSQL (123 tests, 98% coverage; CI enforces at least 80%)
 - Quality and security: ruff, mypy (strict), pre-commit, pip-audit, Trivy, CodeQL, Dependabot
 - Delivery: Docker, GitHub Actions, AWS (ECS Fargate, RDS, ECR, ALB, Secrets Manager), Terraform
 
@@ -154,9 +154,9 @@ alembic downgrade -1                          # roll back one step
 ## Known limitations and next steps
 Stated plainly, because they are the first things a reviewer would ask about.
 
-- **No observability yet.** There are `/health` and `/ready` endpoints and CloudWatch logs, but no
-  structured JSON logs with correlation ids, no metrics and no tracing. There is also no load test,
-  so there are no latency numbers and no SLO. This is the next phase.
+- **Observability is partial.** Logs are JSON with a correlation id
+  ([ADR-0009](docs/adr/0009-structured-logging.md)), but there are no metrics and no tracing. There
+  is also no load test, so there are no latency numbers and no SLO. This is the next phase.
 - **Single environment, manual deploy.** There is one Terraform environment (no staging /
   production split) and the image is built and pushed by hand. Deploying from GitHub Actions with
   OIDC instead of long-lived keys is the intended replacement.

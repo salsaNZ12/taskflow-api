@@ -7,6 +7,7 @@ is `0.1.0`.
 
 ### Added
 - Architecture diagrams, operations runbook and this changelog.
+- JSON logs with a correlation id per request, returned as `X-Request-ID` (ADR-0009).
 
 ### Fixed
 - Two simultaneous requests with the same refresh token could both succeed, bypassing reuse

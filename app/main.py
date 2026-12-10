@@ -2,17 +2,20 @@ from fastapi import Depends, FastAPI
 
 from app.api import account, audit_logs, auth, health, members, projects, tasks, users
 from app.core.config import get_settings
+from app.core.logging import RequestLoggingMiddleware, configure_logging
 from app.core.rate_limit import rate_limit_auth
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    configure_logging()
     app = FastAPI(
         title=settings.app_name,
         version="0.1.0",
         docs_url="/docs",
         redoc_url="/redoc",
     )
+    app.add_middleware(RequestLoggingMiddleware)
     app.include_router(health.router)
     # Rate limiting is attached here so the auth routes themselves stay unchanged.
     app.include_router(auth.router, dependencies=[Depends(rate_limit_auth)])
