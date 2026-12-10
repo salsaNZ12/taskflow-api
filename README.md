@@ -11,7 +11,7 @@ Non-obvious decisions are written down as [ADRs](docs/adr/) with the alternative
 considered. The service has been deployed to AWS (ECS Fargate, RDS) with Terraform, verified,
 and torn down again.
 
-> Status: phases 0 to 3 are complete. Observability and load testing are next
+> Status: phases 0 to 3 and 5 are complete. Observability and load testing (phase 4) are next
 > (see [Known limitations](#known-limitations-and-next-steps)).
 
 ## What it demonstrates
@@ -42,11 +42,27 @@ session, because the load balancer, database and Fargate task are billed per hou
 
 ![Register request answered 201 by the API running on ECS Fargate](docs/images/deploy-register-201.png)
 
+```mermaid
+flowchart LR
+    client([Client])
+    subgraph vpc["VPC"]
+        subgraph public["Public subnets"]
+            alb["Application Load Balancer :80"]
+            task["ECS Fargate task :8000"]
+        end
+        subgraph private["Private subnets"]
+            db[("RDS PostgreSQL 16")]
+        end
+    end
+    secrets["Secrets Manager"]
+    logs["CloudWatch Logs"]
+
+    client -->|HTTP| alb --> task -->|TLS| db
+    secrets -.->|"DATABASE_URL, JWT_SECRET"| task
+    task -.-> logs
 ```
-internet -> ALB (:80) -> ECS Fargate task (:8000) -> RDS PostgreSQL 16 (private subnets)
-                              |-> Secrets Manager (DATABASE_URL, JWT_SECRET)
-                              |-> CloudWatch Logs
-```
+
+More diagrams (code layers, a request, the data model): [docs/architecture.md](docs/architecture.md).
 
 Design choices worth knowing: no NAT gateway (it bills every hour; tasks sit in public subnets
 with a security group that only accepts traffic from the load balancer, and the database has no
@@ -57,7 +73,7 @@ The environment is not left running. To recreate it, follow the runbook in
 
 ## Tech stack
 - Python 3.12, FastAPI, SQLAlchemy 2 (async), PostgreSQL 16, Alembic
-- Testing: pytest on a real PostgreSQL (114 tests, about 98% coverage; CI enforces at least 80%)
+- Testing: pytest on a real PostgreSQL (114 tests, 99% coverage; CI enforces at least 80%)
 - Quality and security: ruff, mypy (strict), pre-commit, pip-audit, Trivy, CodeQL, Dependabot
 - Delivery: Docker, GitHub Actions, AWS (ECS Fargate, RDS, ECR, ALB, Secrets Manager), Terraform
 
@@ -162,7 +178,7 @@ Stated plainly, because they are the first things a reviewer would ask about.
 - [x] Phase 2: rate limiting, member management and audit log API, CodeQL, Dependabot, branch protection
 - [x] Phase 3: Terraform for ECS Fargate + RDS, deployed, verified and destroyed (single environment, manual deploy)
 - [ ] Phase 4: structured logging, metrics, tracing, k6 load test, SLO
-- [ ] Phase 5: architecture diagram, runbook, changelog
+- [x] Phase 5: [architecture diagrams](docs/architecture.md), [runbook](docs/runbook.md), [changelog](CHANGELOG.md)
 
 ## Architecture decisions
 See [`docs/adr/`](docs/adr/).

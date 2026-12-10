@@ -1,7 +1,7 @@
 [project]
 name = "taskflow-api"
 version = "0.1.0"
-description = "Production-grade task management API (FastAPI, PostgreSQL, AWS ECS)"
+description = "Multi-tenant task management API (FastAPI, PostgreSQL, AWS ECS)"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
