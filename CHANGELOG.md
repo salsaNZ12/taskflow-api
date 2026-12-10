@@ -9,6 +9,8 @@ is `0.1.0`.
 - Architecture diagrams, operations runbook and this changelog.
 - JSON logs with a correlation id per request, returned as `X-Request-ID` (ADR-0009).
 - Prometheus metrics on `/metrics`, disabled outside local unless a token is set (ADR-0010).
+- k6 load test of the task workflow (`loadtest/`).
+- Service level objectives with one measured run (`docs/slo.md`).
 
 ### Fixed
 - Two simultaneous requests with the same refresh token could both succeed, bypassing reuse
