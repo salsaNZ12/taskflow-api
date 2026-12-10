@@ -50,9 +50,14 @@ developer, so the frontend must stay small enough to be understood and explained
 - Any script injected into the page could read the refresh token. There is no user-generated
   HTML rendering yet; React escapes text by default. Moving to an `HttpOnly` cookie would remove
   this exposure.
-- Production serving is not decided. The plan is a static build behind the same origin as the
-  API (a reverse proxy), which keeps the no-CORS property. Until then the UI runs in development
-  mode only.
+- `web/Dockerfile` builds the static files and serves them with nginx (the unprivileged image,
+  non-root, port 8080). The same nginx forwards `/api/*` to the API container and strips the
+  prefix, so the browser still sees one origin and the API needs no CORS settings. It also sends
+  a restrictive Content-Security-Policy, answers unknown paths with `index.html` (so `/projects/<id>`
+  survives a reload) and hides `/metrics`. `docker compose up` starts it as the `web` service on
+  http://localhost:8080.
+- That container is for running the demo locally. It is not deployed to AWS, serves plain HTTP,
+  and the `docker` CI job builds only the API image, so this Dockerfile is not built in CI yet.
 - CI builds and tests `web/` in its own workflow (`web.yml`, job `web`): type check, lint,
   tests, build and `npm audit` of the runtime packages. It is only a required check once it is
   added to the branch protection rule of `main` in the repository settings.

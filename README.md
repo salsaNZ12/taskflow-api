@@ -82,6 +82,7 @@ The environment is not left running. To recreate it, follow the runbook in
 ```bash
 cp .env.example .env
 docker compose up --build
+# Web UI:  http://localhost:8080
 # API:     http://localhost:8000/health
 # Swagger: http://localhost:8000/docs
 ```

@@ -5,10 +5,22 @@ Small web UI for the TaskFlow API. React, TypeScript (strict), Vite. Decisions:
 
 **Status:** sign in, register, projects (list, create, archive) and a task board (add, move
 between To do / In progress / Done, delete) work. A conflicting edit is detected and shown instead
-of being overwritten. Not built yet: editing a task, the audit log screen, members. It runs in
-development mode only and is not part of Docker yet. CI checks it in `.github/workflows/web.yml`.
+of being overwritten. Not built yet: editing a task, the audit log screen, members. It also runs
+through `docker compose up` (see below). CI checks it in `.github/workflows/web.yml`, but does
+not build its Docker image.
 
-## Run it
+## Run it with Docker
+
+From the repository root:
+
+```
+docker compose up --build
+```
+
+Open http://localhost:8080. nginx serves the built UI and forwards `/api/*` to the API
+container. Swagger stays at http://localhost:8000/docs.
+
+## Run it in development mode
 
 Start the API first (from the repository root):
 

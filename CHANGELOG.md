@@ -13,7 +13,9 @@ is `0.1.0`.
 - Service level objectives with one measured run (`docs/slo.md`).
 - Web UI in `web/` (React, TypeScript, Vite): sign in, register, projects, and a task board
   with add, move and delete. Conflicting edits are shown, not overwritten (ADR-0011). The audit
-  log screen is not built yet and the UI is not part of Docker yet.
+  log screen is not built yet.
+- The web UI runs with `docker compose up` (nginx serves the build and forwards `/api/*` to the
+  API) on http://localhost:8080. Local demo only; not deployed to AWS.
 - CI workflow for the web UI: type check, lint, tests, build and a dependency audit; Dependabot
   also watches `web/`.
 
