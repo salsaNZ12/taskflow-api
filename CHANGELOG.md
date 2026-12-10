@@ -8,6 +8,10 @@ is `0.1.0`.
 ### Added
 - Architecture diagrams, operations runbook and this changelog.
 
+### Fixed
+- Two simultaneous requests with the same refresh token could both succeed, bypassing reuse
+  detection.
+
 ### Changed
 - ADR-0002 now states that deployment is manual and that there is no NAT gateway.
 - The package description no longer says "Production-grade".
