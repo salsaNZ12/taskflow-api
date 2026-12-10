@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, getRefreshToken, request, setTokens } from './client'
+import { ApiError, getRefreshToken, onSessionExpired, request, setTokens } from './client'
 
 function mockFetch(status: number, body: unknown) {
   const fn = vi.fn().mockResolvedValue(
@@ -74,5 +74,86 @@ describe('tokens', () => {
     expect(getRefreshToken()).toBe('r')
     setTokens(null)
     expect(getRefreshToken()).toBeNull()
+  })
+})
+
+describe('expired access token', () => {
+  const ok = (body: unknown) =>
+    new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  const unauthorized = () =>
+    new Response(JSON.stringify({ detail: 'Invalid token' }), { status: 401 })
+
+  it('renews the tokens once and repeats the request', async () => {
+    setTokens({ access_token: 'old', refresh_token: 'r1' })
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(unauthorized()) // GET /private with the expired token
+      .mockResolvedValueOnce(ok({ access_token: 'new', refresh_token: 'r2' })) // /auth/refresh
+      .mockResolvedValueOnce(ok({ hello: 'world' })) // GET /private again
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(request('/private', { auth: true })).resolves.toEqual({ hello: 'world' })
+
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(['/api/private', '/api/auth/refresh', '/api/private'])
+    expect(new Headers(fetchMock.mock.calls[2][1].headers).get('Authorization')).toBe('Bearer new')
+    expect(getRefreshToken()).toBe('r2')
+  })
+
+  it('shares one refresh between simultaneous requests', async () => {
+    setTokens({ access_token: 'old', refresh_token: 'r1' })
+    let refreshes = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit) => {
+        if (url === '/api/auth/refresh') {
+          refreshes += 1
+          return ok({ access_token: 'new', refresh_token: 'r2' })
+        }
+        const header = new Headers(init.headers).get('Authorization')
+        return header === 'Bearer new' ? ok({ ok: true }) : unauthorized()
+      }),
+    )
+
+    await Promise.all([request('/a', { auth: true }), request('/b', { auth: true })])
+
+    expect(refreshes).toBe(1)
+  })
+
+  it('signals the app when the session cannot be renewed', async () => {
+    setTokens({ access_token: 'old', refresh_token: 'revoked' })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url === '/api/auth/refresh' ? new Response(JSON.stringify({ detail: 'Invalid refresh token' }), { status: 401 }) : unauthorized(),
+      ),
+    )
+    const handler = vi.fn()
+    onSessionExpired(handler)
+
+    await expect(request('/private', { auth: true })).rejects.toMatchObject({ status: 401 })
+
+    expect(handler).toHaveBeenCalledTimes(1)
+    expect(getRefreshToken()).toBeNull()
+    onSessionExpired(null)
+  })
+
+  it('keeps the session when the refresh fails only because the server is unreachable', async () => {
+    setTokens({ access_token: 'old', refresh_token: 'r1' })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/auth/refresh') throw new TypeError('offline')
+        return unauthorized()
+      }),
+    )
+    await expect(request('/private', { auth: true })).rejects.toMatchObject({ status: 401 })
+    expect(getRefreshToken()).toBe('r1')
+  })
+
+  it('does not try to refresh a failed login', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(unauthorized())
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(request('/auth/login', { method: 'POST' })).rejects.toMatchObject({ status: 401 })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })

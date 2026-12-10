@@ -3,8 +3,10 @@
 Small web UI for the TaskFlow API. React, TypeScript (strict), Vite. Decisions:
 [ADR-0011](../docs/adr/0011-frontend-foundation.md).
 
-**Status:** sign in, register and sign out work. Projects, tasks and the audit log are not built
-yet. It runs in development mode only and is not part of CI or Docker yet.
+**Status:** sign in, register, projects (list, create, archive) and a task board (add, move
+between To do / In progress / Done, delete) work. A conflicting edit is detected and shown instead
+of being overwritten. Not built yet: editing a task, the audit log screen, members. It runs in
+development mode only and is not part of CI or Docker yet.
 
 ## Run it
 

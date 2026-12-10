@@ -20,8 +20,18 @@ developer, so the frontend must stay small enough to be understood and explained
 - `restoreSession` shares one in-flight call. A refresh token works only once (ADR-0004
   revokes every session on reuse), and React in development mounts components twice, which would
   otherwise replay the same token.
-- No router, state library or UI kit yet. They are added when a screen needs them.
-- Tests: Vitest and Testing Library. The API client and the sign-in form are covered.
+- Access tokens last 15 minutes. When a request answers 401, the client renews the tokens once
+  and repeats the request; simultaneous requests share one renewal. If the renewal is rejected
+  the app returns to the sign-in page. A network error during renewal keeps the session.
+- Routing with React Router (needed for links such as `/projects/<id>` that survive a reload).
+  No state library or UI kit: component state and `fetch` are enough for these screens.
+- Screens: projects (list, create, show archived), project board (three columns by status, add,
+  move, delete) and archive / unarchive for admins. Viewers and archived projects get no write
+  controls; the API still enforces the rules.
+- Moving a task sends the version that was read. On a stale version the UI does not retry and
+  does not overwrite: it loads the current task and says that someone else changed it.
+- Tests: Vitest and Testing Library, with `fetch` replaced by a fake. They cover the API client
+  (including renewal), sign-in, the project list, the board and the project page.
 
 ## Alternatives considered
 
@@ -44,3 +54,7 @@ developer, so the frontend must stay small enough to be understood and explained
   API (a reverse proxy), which keeps the no-CORS property. Until then the UI runs in development
   mode only.
 - CI does not build or test `web/` yet.
+- The board loads the first 100 tasks of a project and says so when there are more. There is no
+  edit of title, priority or assignee, and no audit log screen yet.
+- The 409 conflict message is told apart from the archived-project 409 by its text. That is
+  fragile; a machine-readable error code in the API would be better.
