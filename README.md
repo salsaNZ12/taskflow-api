@@ -73,7 +73,7 @@ The environment is not left running. To recreate it, follow the runbook in
 
 ## Tech stack
 - Python 3.12, FastAPI, SQLAlchemy 2 (async), PostgreSQL 16, Alembic
-- Testing: pytest on a real PostgreSQL (114 tests, 99% coverage; CI enforces at least 80%)
+- Testing: pytest on a real PostgreSQL (115 tests, 99% coverage; CI enforces at least 80%)
 - Quality and security: ruff, mypy (strict), pre-commit, pip-audit, Trivy, CodeQL, Dependabot
 - Delivery: Docker, GitHub Actions, AWS (ECS Fargate, RDS, ECR, ALB, Secrets Manager), Terraform
 

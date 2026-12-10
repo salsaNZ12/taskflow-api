@@ -10,7 +10,7 @@ The API needs login for several tenants, safe handling of credentials, and a way
 - **Passwords:** hashed with Argon2id (`argon2-cffi`, library defaults). Hashes are upgraded transparently on login when the parameters change. Minimum length 10, maximum 128 (no composition rules; length matters more).
 - **Access token:** JWT (HS256), 15 minutes, carries `sub`, `org`, `role`, `iss`, `iat`, `exp`, `jti`, `type`. Verified without a database lookup of the token itself; the user row is still loaded so deactivated users are rejected immediately.
 - **Refresh token:** JWT, 7 days, with `type=refresh`. Only its `jti` is stored in `refresh_tokens`; the token itself is never stored.
-- **Rotation and reuse detection:** every refresh revokes the presented token and issues a new pair. Presenting an already-revoked token is treated as theft: all active refresh tokens of that user are revoked.
+- **Rotation and reuse detection:** every refresh revokes the presented token and issues a new pair. Presenting an already-revoked token is treated as theft: all active refresh tokens of that user are revoked. Refreshes of one user are serialized with a row lock (`SELECT ... FOR NO KEY UPDATE`), so two simultaneous requests with the same token cannot both succeed.
 - **Logout:** revokes the refresh token; idempotent.
 - **Token type checks:** a refresh token cannot be used as an access token and vice versa.
 - **No user enumeration:** unknown email and wrong password return the same 401 body, and an unknown email still spends one Argon2 verification so response time does not reveal it.
@@ -23,6 +23,7 @@ The API needs login for several tenants, safe handling of credentials, and a way
 - Storing refresh tokens in an HttpOnly cookie: better for browsers; the API currently targets generic clients, so tokens are returned in the body.
 
 ## Consequences
+- A client that sends the same refresh token twice at once (for example two browser tabs) is treated as reuse and has to log in again.
 - One extra table and a write on every login and refresh.
 - A leaked access token stays valid for up to 15 minutes; this is the accepted trade-off of stateless access tokens.
 - Rate limiting on `/auth/*` is still needed to slow password guessing; it is planned for Phase 2.

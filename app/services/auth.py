@@ -139,8 +139,11 @@ async def rotate_refresh_token(session: AsyncSession, refresh_token: str) -> Tok
     except TokenError as exc:
         raise InvalidRefreshTokenError from exc
 
-    stored = await session.get(RefreshToken, claims.jti)
-    if stored is None or stored.user_id != claims.subject:
+    # Lock the user row until commit, so refreshes of one user run one at a time. Without it,
+    # two simultaneous requests could both see the token as unused and both succeed.
+    user = await session.get(User, claims.subject, with_for_update={"key_share": True})
+    stored = await session.get(RefreshToken, claims.jti)  # read only after the lock
+    if user is None or stored is None or stored.user_id != claims.subject:
         raise InvalidRefreshTokenError
     if stored.revoked_at is not None:
         await _revoke_all_for_user(session, stored.user_id)
@@ -149,8 +152,7 @@ async def rotate_refresh_token(session: AsyncSession, refresh_token: str) -> Tok
     if stored.expires_at <= datetime.now(UTC):
         raise InvalidRefreshTokenError
 
-    user = await session.get(User, stored.user_id)
-    if user is None or not user.is_active:
+    if not user.is_active:
         raise InvalidRefreshTokenError
 
     stored.revoked_at = datetime.now(UTC)
