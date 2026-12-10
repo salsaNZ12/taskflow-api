@@ -73,7 +73,7 @@ The environment is not left running. To recreate it, follow the runbook in
 
 ## Tech stack
 - Python 3.12, FastAPI, SQLAlchemy 2 (async), PostgreSQL 16, Alembic
-- Testing: pytest on a real PostgreSQL (123 tests, 98% coverage; CI enforces at least 80%)
+- Testing: pytest on a real PostgreSQL (131 tests, 98% coverage; CI enforces at least 80%)
 - Quality and security: ruff, mypy (strict), pre-commit, pip-audit, Trivy, CodeQL, Dependabot
 - Delivery: Docker, GitHub Actions, AWS (ECS Fargate, RDS, ECR, ALB, Secrets Manager), Terraform
 
@@ -137,6 +137,11 @@ All routes except `/health`, `/auth/register`, `/auth/login` and `/auth/refresh`
 Other tenants' data answers 404. Archived projects are read-only (409). Every change writes an
 audit log entry in the same transaction. Design notes: [ADR-0005](docs/adr/0005-authorization-and-api-conventions.md), [ADR-0007](docs/adr/0007-member-management.md).
 
+## Metrics
+`GET /metrics` returns request counts and durations in the Prometheus format. It is open when
+`ENVIRONMENT` is `local`/`test`; elsewhere it is disabled unless `METRICS_TOKEN` is set, and then
+needs `Authorization: Bearer <token>`.
+
 ## Rate limiting
 `/auth/*` and `/users/me/password` allow 10 requests per minute per client and path, then answer
 429 with `Retry-After`. It is on whenever `ENVIRONMENT` is not `local`/`test`. Settings:
@@ -155,8 +160,9 @@ alembic downgrade -1                          # roll back one step
 Stated plainly, because they are the first things a reviewer would ask about.
 
 - **Observability is partial.** Logs are JSON with a correlation id
-  ([ADR-0009](docs/adr/0009-structured-logging.md)), but there are no metrics and no tracing. There
-  is also no load test, so there are no latency numbers and no SLO. This is the next phase.
+  ([ADR-0009](docs/adr/0009-structured-logging.md)) and `/metrics` exposes Prometheus metrics
+  ([ADR-0010](docs/adr/0010-metrics.md)), but nothing collects them yet (no dashboard or alerts)
+  and there is no tracing. There is also no load test, so there are no latency numbers and no SLO.
 - **Single environment, manual deploy.** There is one Terraform environment (no staging /
   production split) and the image is built and pushed by hand. Deploying from GitHub Actions with
   OIDC instead of long-lived keys is the intended replacement.

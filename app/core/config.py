@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     access_token_minutes: int = 15
     refresh_token_days: int = 7
 
+    metrics_token: str | None = None  # needed to read /metrics outside local (ADR-0010)
+
     @model_validator(mode="after")
     def _require_strong_secret_outside_local(self) -> "Settings":
         """Refuse to start in staging/production with a weak or default signing secret."""
